@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatchLog Playbook</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f9f8f5;
+    --surface: #ffffff;
+    --surface2: #f3f2ef;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #5a5a56;
+    --text3: #9a9a94;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16160f;
+      --surface: #1e1e16;
+      --surface2: #252519;
+      --border: rgba(255,255,255,0.09);
+      --border-strong: rgba(255,255,255,0.16);
+      --text: #eeeae0;
+      --text2: #9a9890;
+      --text3: #5e5e58;
+    }
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 60px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-left p { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .topbar-right { display: flex; gap: 8px; }
+  .btn {
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-strong);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: background 0.12s, color 0.12s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--surface2); color: var(--text); }
+  .btn.primary {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .btn.primary:hover { opacity: 0.85; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap {
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--border);
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .progress-label { font-size: 11px; color: var(--text3); white-space: nowrap; }
+  .progress-track { flex: 1; height: 4px; background: var(--surface2); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #639922; border-radius: 2px; transition: width 0.3s; }
+  .progress-count { font-size: 11px; color: var(--text3); white-space: nowrap; }
+
+  /* ── MAIN LAYOUT ── */
+  .main { max-width: 820px; margin: 0 auto; padding: 32px 20px 0; }
+
+  /* ── SECTION CARD ── */
+  .section-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .section-card.open { border-color: var(--border-strong); }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .section-header:hover { background: var(--surface2); }
+
+  .sec-badge {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+  }
+
+  .sec-info { flex: 1; min-width: 0; }
+  .sec-title { font-size: 14px; font-weight: 500; }
+  .sec-sub { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  .sec-meta { font-size: 11px; color: var(--text3); flex-shrink: 0; }
+  .chevron {
+    font-size: 10px;
+    color: var(--text3);
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+  .open .chevron { transform: rotate(180deg); }
+
+  /* ── MODULES PANEL ── */
+  .modules-panel {
+    display: none;
+    border-top: 0.5px solid var(--border);
+    padding: 16px;
+  }
+  .open .modules-panel { display: block; }
+
+  .section-desc {
+    font-size: 12px;
+    color: var(--text2);
+    font-style: italic;
+    border-left: 2px solid var(--border-strong);
+    padding-left: 10px;
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  .modules-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+  }
+
+  .module-card {
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .module-num { font-size: 10px; font-weight: 600; color: var(--text3); margin-bottom: 4px; letter-spacing: 0.4px; text-transform: uppercase; }
+  .module-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 8px; line-height: 1.35; }
+  .module-topics { list-style: none; }
+  .module-topics li {
+    font-size: 12px;
+    color: var(--text2);
+    padding: 2px 0 2px 10px;
+    position: relative;
+    line-height: 1.45;
+  }
+  .module-topics li::before {
+    content: '·';
+    position: absolute;
+    left: 2px;
+    color: var(--text3);
+  }
+
+  /* ── CONNECTOR SPINE ── */
+  .flow { position: relative; }
+  .flow::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: var(--border);
+    z-index: 0;
+  }
+  .section-row { display: flex; gap: 12px; align-items: flex-start; position: relative; }
+  .spine-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 16px;
+    border: 2px solid var(--bg);
+    z-index: 1;
+    position: relative;
+  }
+  .section-row .section-card { flex: 1; min-width: 0; }
+
+  /* ── COLOR THEMES ── */
+  .c-purple .sec-badge { background: #EEEDFE; color: #3C3489; }
+  .c-teal .sec-badge { background: #E1F5EE; color: #085041; }
+  .c-blue .sec-badge { background: #E6F1FB; color: #0C447C; }
+  .c-amber .sec-badge { background: #FAEEDA; color: #633806; }
+  .c-coral .sec-badge { background: #FAECE7; color: #4A1B0C; }
+  .c-pink .sec-badge { background: #FBEAF0; color: #4B1528; }
+  .c-green .sec-badge { background: #EAF3DE; color: #173404; }
+  .c-teal2 .sec-badge { background: #E1F5EE; color: #04342C; }
+  .c-amber2 .sec-badge { background: #FAEEDA; color: #412402; }
+  .c-blue2 .sec-badge { background: #E6F1FB; color: #042C53; }
+
+  .c-purple .spine-dot { background: #7F77DD; }
+  .c-teal .spine-dot { background: #1D9E75; }
+  .c-blue .spine-dot { background: #378ADD; }
+  .c-amber .spine-dot { background: #BA7517; }
+  .c-coral .spine-dot { background: #D85A30; }
+  .c-pink .spine-dot { background: #D4537E; }
+  .c-green .spine-dot { background: #639922; }
+  .c-teal2 .spine-dot { background: #0F6E56; }
+  .c-amber2 .spine-dot { background: #854F0B; }
+  .c-blue2 .spine-dot { background: #185FA5; }
+
+  @media (prefers-color-scheme: dark) {
+    .c-purple .sec-badge { background: #26215C; color: #CECBF6; }
+    .c-teal .sec-badge { background: #04342C; color: #9FE1CB; }
+    .c-blue .sec-badge { background: #042C53; color: #B5D4F4; }
+    .c-amber .sec-badge { background: #412402; color: #FAC775; }
+    .c-coral .sec-badge { background: #4A1B0C; color: #F5C4B3; }
+    .c-pink .sec-badge { background: #4B1528; color: #F4C0D1; }
+    .c-green .sec-badge { background: #173404; color: #C0DD97; }
+    .c-teal2 .sec-badge { background: #04342C; color: #9FE1CB; }
+    .c-amber2 .sec-badge { background: #412402; color: #FAC775; }
+    .c-blue2 .sec-badge { background: #042C53; color: #B5D4F4; }
+  }
+
+  /* ── SEARCH ── */
+  .search-wrap { margin-bottom: 20px; position: relative; }
+  .search-input {
+    width: 100%;
+    padding: 10px 14px 10px 36px;
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--border-strong); }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text3);
+    font-size: 14px;
+    pointer-events: none;
+  }
+  .no-results { text-align: center; padding: 32px; color: var(--text3); font-size: 13px; }
+
+  /* ── FOOTER NOTE ── */
+  .footer { text-align: center; margin-top: 40px; font-size: 11px; color: var(--text3); }
+
+  /* ── HIGHLIGHT ── */
+  mark { background: #fef3c7; color: inherit; border-radius: 2px; padding: 0 1px; }
+  @media (prefers-color-scheme: dark) {
+    mark { background: #78350f; }
+  }
+
+  /* ── SCROLL SMOOTH ── */
+  html { scroll-behavior: smooth; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>MatchLog Playbook</h1>
+    <p>10 sections · 28 modules</p>
+  </div>
+  <div class="topbar-right">
+    <button class="btn" onclick="collapseAll()">Collapse all</button>
+    <button class="btn primary" onclick="expandAll()">Expand all</button>
+  </div>
+</div>
+
+<div class="progress-bar-wrap">
+  <span class="progress-label">Sections opened</span>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <span class="progress-count" id="progress-count">0 / 10</span>
+</div>
+
+<div class="main">
+  <div class="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input class="search-input" type="text" id="search" placeholder="Search sections, modules, or topics…" oninput="handleSearch(this.value)">
+  </div>
+
+  <div class="flow" id="flow"></div>
+  <div class="no-results" id="no-results" style="display:none">No results found.</div>
+  <div class="footer">MatchLog · Internal Use Only</div>
+</div>
+
+<script>
+const sections = [
+  {
+    cls: 'c-purple', num: '00', label: 'Section 0',
+    title: 'Your Journey Begins',
+    sub: 'Orientation',
+    desc: 'Getting oriented and ready to learn',
+    modules: [
+      { num: '0.1', title: 'Welcome to MatchLog', topics: ['Why MatchLog exists (the hook)', 'What MatchLog does (simple story)', 'Mission, vision & core problems we solve', 'Mini Case: A shipment delayed due to poor coordination', 'MatchLog Lens: Where we intervene in the ecosystem'] },
+      { num: '0.2', title: 'How This Playbook Works', topics: ['How to navigate this playbook', 'Gamification system (badges, quizzes, levels)', 'Learning path by role', 'What to expect from each section'] }
+    ]
+  },
+  {
+    cls: 'c-teal', num: '01', label: 'Section 1',
+    title: 'The World of Moving Things',
+    sub: 'Global Trade Foundations',
+    desc: 'Understanding how global trade works',
+    modules: [
+      { num: '1.1', title: 'Logistics for Absolute Beginners', topics: ['What is logistics (simplest terms, not verbose)', 'What is a container', 'What is a port', 'Who are key players: shippers, transporters, etc.', 'Case Study: "A shirt made in Tirupur reaches Germany" (end-to-end visual story)', 'MatchLog Lens: Where inefficiencies happen in this journey', 'Activity: Arrange steps of the journey in order'] },
+      { num: '1.2', title: 'What is Logistics Really?', topics: ['Logistics vs supply chain vs transportation', 'Warehousing basics', 'Distribution fundamentals', 'Case Study: Journey of a smartphone from factory to consumer', 'MatchLog Lens: Where delays & inefficiencies exist', 'Activity: Identify 3 inefficiencies in the journey'] },
+      { num: '1.3', title: 'Types of Movement', topics: ['Modal transport', 'Multimodal transport', 'Domestic vs EXIM', 'Case Study: Choosing cheapest vs fastest route', 'MatchLog Lens: Optimization opportunities', 'Activity: Choose best transport mode for a scenario'] }
+    ]
+  },
+  {
+    cls: 'c-blue', num: '02', label: 'Section 2',
+    title: 'The Container Highway',
+    sub: 'Import-Export Mastery',
+    desc: 'Mastering import-export and container logistics',
+    modules: [
+      { num: '2.1', title: 'The EXIM Cycle Simplified', topics: ['Import and export fundamentals', 'The EXIM cycle flow', 'Key stakeholders in the cycle', 'Case Study: Exporting textiles from India to Europe', 'MatchLog Lens: Where delays & cost leakages happen', 'Activity: Map the EXIM journey'] },
+      { num: '2.2', title: 'Cargo & Vessels', topics: ['Types of cargo', 'Vessel types', 'Case Study: Selecting vessel based on cargo', 'MatchLog Lens: Impact on container reuse'] },
+      { num: '2.3', title: 'Containerization — The Backbone', topics: ['What containerization means', 'FCL vs LCL', 'Container lifecycle: owned → used → idle', 'Basic flow: Factory → Port → Vessel → Import → Empty → Depot → Export', 'Why exporters don\'t always get nearby empty containers', 'Case Study: FCL vs LCL cost comparison', 'Activity: Decide between FCL vs LCL'] }
+    ]
+  },
+  {
+    cls: 'c-amber', num: '03', label: 'Section 3',
+    title: 'Speaking the Language',
+    sub: 'Industry Terminology',
+    desc: 'Industry terminology and ecosystem knowledge',
+    modules: [
+      { num: '3.1', title: 'Terminology That Matters', topics: ['Incoterms (FOB, CIF, etc.)', 'Triangulation concept', 'Types of yards', 'Key shipping terms', 'Case Study: FOB vs CIF deal impact', 'MatchLog Lens: Triangulation in action, reducing empty runs', 'Activity: Spot correct incoterm for scenario'] },
+      { num: '3.2', title: 'India\'s Maritime Landscape', topics: ['Major ports and their roles', 'Cargo traffic patterns', 'Key trade routes', 'Case Study: Port congestion impact', 'MatchLog Lens: Improving planning & visibility'] }
+    ]
+  },
+  {
+    cls: 'c-coral', num: '04', label: 'Section 4',
+    title: 'The Broken System',
+    sub: 'Core Problem Deep Dive',
+    desc: 'Understanding the core problem MatchLog solves',
+    modules: [
+      { num: '4.1', title: 'Why Logistics Burns Money', topics: ['Cost structures in logistics', 'System inefficiencies', 'Fragmentation problems', 'Who owns containers', 'Why it matters who owns them', 'Case Study: Shipment cost breakdown', 'MatchLog Lens: Cost reduction areas', 'Activity: Identify cost leakages'] },
+      { num: '4.2', title: 'Empty Runs — The Industry\'s Blind Spot', topics: ['What empty container movement is', 'Why empty runs happen', 'Costs involved: money, time, emissions', 'Why the industry tolerates it', 'Idle containers as financial and operational liability', 'Why no single player owns the problem end-to-end', 'Case Study: Truck returning empty', 'MatchLog Lens: Triangulation solution', 'Activity: Reduce empty movement scenario', 'Key Insight: Empty movement is a failure of coordination, not effort'] }
+    ]
+  },
+  {
+    cls: 'c-pink', num: '05', label: 'Section 5',
+    title: 'Why Old Solutions Don\'t Work',
+    sub: 'Context & Gaps',
+    desc: 'Context for why MatchLog\'s approach is different',
+    modules: [
+      { num: '5.1', title: 'Government Initiatives (The Big Picture)', topics: ['Gati Shakti overview', 'Sagarmala overview', 'Infrastructure improvement impact', 'MatchLog Lens: Private + public synergy'] },
+      { num: '5.2', title: 'Why Traditional Systems Fail', topics: ['Lack of digitization', 'Visibility gaps', 'Why import and export flows don\'t naturally align', 'Why trust, visibility, and structure are essential for reuse', 'Case Study: Manual coordination failure', 'MatchLog Lens: Role of technology', 'Mental Shift: Reuse works only when trust and accountability are designed into the system'] }
+    ]
+  },
+  {
+    cls: 'c-green', num: '06', label: 'Section 6',
+    title: 'The MatchLog Way',
+    sub: 'How Reuse Works',
+    desc: 'How MatchLog makes reuse work',
+    modules: [
+      { num: '6.1', title: 'MatchLog Philosophy', topics: ['Circular logistics concept', 'Resource optimization approach', 'Platform + Process + Ecosystem (not just tech)', 'What MatchLog refuses to accept as "normal"', 'Case Study: Before vs After MatchLog'] },
+      { num: '6.2', title: 'Product Ecosystem Deep Dive', topics: ['STinder: Same-line reuse — what it does, when it works best, why it\'s lower risk', 'MiSTY: Multi-line reuse enablement — why it exists, how it enables cross-line reuse', 'MiSTY as neutral, controlled environment (not "just a yard")', 'TES: Ensures disciplined execution, prevents operational breakdowns at scale', 'CASA: Survey, damage, and financial visibility — builds confidence across stakeholders', 'Case Study: Which product solves what problem', 'Activity: Match problem → product', 'Key Takeaway: Without systems, reuse breaks at scale'] },
+      { num: '6.3', title: 'The Reuse Economy', topics: ['What reuse means in simple terms', 'Container reuse mechanics', 'Why shipping lines are cautious about reuse', 'Why uncontrolled reuse creates disputes', 'Sustainability impact', 'Cost and environmental benefits', 'Case Study: Cost + environmental impact'] }
+    ]
+  },
+  {
+    cls: 'c-teal2', num: '07', label: 'Section 7',
+    title: 'The Trust Network',
+    sub: 'Ecosystem & Partnerships',
+    desc: 'Understanding MatchLog\'s ecosystem approach',
+    modules: [
+      { num: '7.1', title: 'Partnerships & Ecosystem', topics: ['Why shipping line relationships matter', 'Why partners are critical (yards, tech, surveyors)', 'Ecosystem trust as a growth multiplier', 'Key Insight: MatchLog scales through partnerships, not isolation'] }
+    ]
+  },
+  {
+    cls: 'c-purple', num: '08', label: 'Section 8',
+    title: 'Finding Your Place',
+    sub: 'Role-Based Playbooks',
+    desc: 'Role-based execution and contribution',
+    modules: [
+      { num: '8.1', title: 'Sales Playbook', topics: ['Role expectations', 'Problem education vs just selling', 'How Sales contributes to MatchLog\'s growth', 'Case: Convincing a client', 'MatchLog Lens: Mapping value'] },
+      { num: '8.2', title: 'Operations Playbook', topics: ['Role expectations', 'How Operations contributes to MatchLog\'s growth', 'Case: Shipment delay crisis', 'MatchLog Lens: Problem-solving approach'] },
+      { num: '8.3', title: 'Analytics / Tech Playbook', topics: ['Role expectations', 'How Analytics/Tech contributes to MatchLog\'s growth', 'How tech enables the ecosystem'] },
+      { num: '8.4', title: 'Intern Playbook', topics: ['Role expectations', 'Learning curve and growth path', 'Case: First project mistake', 'MatchLog Lens: Growth mindset'] }
+    ]
+  },
+  {
+    cls: 'c-amber2', num: '09', label: 'Section 9',
+    title: 'The MatchLog Culture',
+    sub: 'How We Think & Work',
+    desc: 'How we think and work together',
+    modules: [
+      { num: '9.1', title: 'Core Beliefs & Expectations', topics: ['What MatchLog refuses to accept as "normal"', 'Working smarter, not just harder', 'Decision-making principles', 'What we expect from everyone', 'Belonging note'] },
+      { num: '9.2', title: 'Stories from the Team', topics: ['Team stories & lived experiences (content to be added)'] },
+      { num: '9.3', title: 'First Day at MatchLog', topics: ['Orientation & onboarding flow', 'Meeting the team', 'What to expect on Day 1'] }
+    ]
+  },
+  {
+    cls: 'c-blue2', num: '10', label: 'Section 10',
+    title: 'Ready to Ship',
+    sub: 'Knowledge Check & Capstone',
+    desc: 'Assess, simulate, and certify your learning',
+    modules: [
+      { num: '10.1', title: 'Knowledge Check', topics: ['Quiz across all sections', 'Badge / certification system', 'Identify areas to revisit'] },
+      { num: '10.2', title: 'Capstone Simulation', topics: ['End-to-end logistics scenario', 'Apply MatchLog products to a real problem', 'Reflect on learning journey'] }
+    ]
+  }
+];
+
+let openSections = new Set();
+
+function escapeHTML(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function highlight(text, query) {
+  if (!query) return escapeHTML(text);
+  const safe = escapeHTML(text);
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+function buildFlow(query) {
+  const flow = document.getElementById('flow');
+  const noResults = document.getElementById('no-results');
+  flow.innerHTML = '';
+  const q = (query || '').toLowerCase().trim();
+  let visibleCount = 0;
+
+  sections.forEach((s, i) => {
+    const matchSection = !q || s.title.toLowerCase().includes(q) || s.sub.toLowerCase().includes(q) || s.desc.toLowerCase().includes(q);
+    const matchModules = s.modules.some(m =>
+      m.title.toLowerCase().includes(q) || m.topics.some(t => t.toLowerCase().includes(q))
+    );
+    if (q && !matchSection && !matchModules) return;
+    visibleCount++;
+
+    const row = document.createElement('div');
+    row.className = 'section-row';
+
+    const dot = document.createElement('div');
+    dot.className = `spine-dot ${s.cls}`;
+    row.appendChild(dot);
+
+    const card = document.createElement('div');
+    card.className = `section-card ${s.cls}${openSections.has(i) || (q && matchModules) ? ' open' : ''}`;
+    card.dataset.index = i;
+
+    const filteredModules = q
+      ? s.modules.filter(m => m.title.toLowerCase().includes(q) || m.topics.some(t => t.toLowerCase().includes(q)) || matchSection)
+      : s.modules;
+
+    card.innerHTML = `
+      <div class="section-header" onclick="toggleCard(this.parentElement)">
+        <span class="sec-badge">${highlight(s.label, q)}</span>
+        <div class="sec-info">
+          <div class="sec-title">${highlight(s.title, q)}</div>
+          <div class="sec-sub">${highlight(s.sub, q)}</div>
+        </div>
+        <span class="sec-meta">${s.modules.length} module${s.modules.length>1?'s':''}</span>
+        <span class="chevron">▼</span>
+      </div>
+      <div class="modules-panel">
+        <div class="section-desc">${highlight(s.desc, q)}</div>
+        <div class="modules-grid">
+          ${filteredModules.map(m => `
+            <div class="module-card">
+              <div class="module-num">Module ${m.num}</div>
+              <div class="module-title">${highlight(m.title, q)}</div>
+              <ul class="module-topics">
+                ${m.topics.map(t => `<li>${highlight(t, q)}</li>`).join('')}
+              </ul>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    row.appendChild(card);
+    flow.appendChild(row);
+  });
+
+  noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+  updateProgress();
+}
+
+function toggleCard(card) {
+  const idx = parseInt(card.dataset.index);
+  if (card.classList.toggle('open')) {
+    openSections.add(idx);
+  } else {
+    openSections.delete(idx);
+  }
+  updateProgress();
+}
+
+function expandAll() {
+  sections.forEach((_, i) => openSections.add(i));
+  document.querySelectorAll('.section-card').forEach(c => c.classList.add('open'));
+  updateProgress();
+}
+
+function collapseAll() {
+  openSections.clear();
+  document.querySelectorAll('.section-card').forEach(c => c.classList.remove('open'));
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = document.querySelectorAll('.section-card').length;
+  const open = document.querySelectorAll('.section-card.open').length;
+  const pct = total > 0 ? Math.round((open / total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-count').textContent = open + ' / ' + total;
+}
+
+let searchTimeout;
+function handleSearch(val) {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => buildFlow(val), 120);
+}
+
+buildFlow();
+</script>
+</body>
+</html>
